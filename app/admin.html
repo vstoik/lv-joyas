@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Administrar · LV Joyas</title>
-<meta name="theme-color" content="#2b3a67">
+<meta name="theme-color" content="#14161c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -65,6 +65,19 @@
       <h2>Mis productos <span class="msg" id="cuenta"></span></h2>
       <input class="field" id="bq" type="search" placeholder="Buscar en mis productos" aria-label="Buscar en mis productos">
       <div id="lista"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Promociones del inicio</h2>
+      <p class="msg">Se ven como un carrusel grande arriba de la tienda. Ideal para Navidad, Año Nuevo, Reyes, Día de la Madre…</p>
+      <input class="field" id="bt" placeholder="Título (ej. Especial Navidad)">
+      <input class="field" id="bs" placeholder="Frase corta (ej. Conjuntos con 20% off)">
+      <input class="field" id="bc" list="cats" placeholder="Categoría a la que lleva (opcional)" autocomplete="off">
+      <label class="btn sec" for="bf" style="cursor:pointer">Elegir foto de fondo (opcional)</label>
+      <input id="bf" type="file" accept="image/*" class="hide">
+      <button class="btn" id="bpub">Publicar promoción</button>
+      <p class="msg" id="bm"></p>
+      <div id="blista"></div>
     </section>
 
     <button class="btn sec" id="logout">Cerrar sesión</button>
@@ -194,6 +207,7 @@ function fila(p) {
 async function entrar() {
   mostrar("#panel");
   await listar();
+  listarBanners();
 }
 
 $("#btnLogin").onclick = async () => {
@@ -234,17 +248,17 @@ function leerEdicion(p) {   // conserva lo escrito en el formulario mientras se 
   if (editando !== String(p.id)) return;
   Object.assign(p, { nombre: $("#en").value, precio: $("#ep").value, categoria: $("#ec").value, descripcion: $("#ed").value });
 }
-async function fotoCuadrada(file) {
+async function fotoCuadrada(file, W = 1000, H = 1000) {
   const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
-  const c = document.createElement("canvas"); c.width = c.height = 1000;
-  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 1000, 1000);
-  const k = Math.max(1000 / img.naturalWidth, 1000 / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
-  x.drawImage(img, (1000 - w) / 2, (1000 - h) / 2, w, h);
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+  const k = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+  x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
   return new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
 }
-async function subirFoto(file) {
+async function subirFoto(file, W, H) {
   const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`;
-  const up = await sb.storage.from("joyas").upload(ruta, await fotoCuadrada(file), { contentType: "image/jpeg" });
+  const up = await sb.storage.from("joyas").upload(ruta, await fotoCuadrada(file, W, H), { contentType: "image/jpeg" });
   if (up.error) throw up.error;
   return sb.storage.from("joyas").getPublicUrl(ruta).data.publicUrl;
 }
@@ -262,6 +276,44 @@ $("#lista").addEventListener("change", async e => {
   const archivos = [...e.target.files]; $("#fmsg").textContent = "Subiendo…";
   try { const f = fotosDe(p); for (const a of archivos) f.push(await subirFoto(a)); await guardarFotos(p, f); }
   catch (err) { alert("No se pudo subir la foto: " + (err.message || err)); pintarLista(); }
+});
+
+let banners = [];
+async function listarBanners() {
+  const { data, error } = await sb.from("banners").select("*").order("created_at", { ascending: false });
+  if (error) { $("#blista").innerHTML = `<p class="msg err">No se pudieron cargar las promociones. ¿Creaste la tabla banners en Supabase?</p>`; return; }
+  banners = data;
+  $("#blista").innerHTML = data.map(b => `<div class="prod${b.activo ? "" : " agot"}"><div class="item"><div class="ph">${b.imagen_url ? `<img src="${esc(b.imagen_url)}" alt="">` : ""}</div>
+    <div class="grow"><div class="name">${esc(b.titulo)}${b.activo ? "" : ` <span class="tag">Pausada</span>`}</div><div class="msg">${esc(b.subtitulo || "")}</div></div></div>
+    <div class="acts"><button class="btn sec" data-bt="${esc(b.id)}">${b.activo ? "Pausar" : "Activar"}</button><button class="btn del" data-bd="${esc(b.id)}">Borrar</button></div></div>`).join("")
+    || `<p class="msg">Todavía no hay promociones: la tienda muestra un banner de bienvenida.</p>`;
+}
+$("#bpub").onclick = async () => {
+  const titulo = $("#bt").value.trim(); if (!titulo) return msg("#bm", "Poné un título.", "err");
+  const b = $("#bpub"); b.disabled = true; msg("#bm", "Publicando…");
+  try {
+    const f = $("#bf").files[0], cat = $("#bc").value.trim();
+    const imagen_url = f ? await subirFoto(f, 1600, 640) : null;
+    const { error } = await sb.from("banners").insert({ titulo, subtitulo: $("#bs").value.trim() || null, imagen_url, categoria: cat ? normCat(cat) : null });
+    if (error) throw error;
+    ["#bt", "#bs", "#bc", "#bf"].forEach(i => $(i).value = ""); msg("#bm", "Publicada.", "ok"); listarBanners();
+  } catch (e) { msg("#bm", "No se pudo publicar: " + (e.message || e), "err"); }
+  b.disabled = false;
+};
+$("#blista").addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.bt) {
+    const b = banners.find(x => String(x.id) === t.dataset.bt);
+    const { error } = await sb.from("banners").update({ activo: !b.activo }).eq("id", b.id);
+    if (error) return alert("No se pudo cambiar: " + error.message);
+  } else if (t.dataset.bd) {
+    if (!confirm("¿Borrar esta promoción?")) return;
+    const b = banners.find(x => String(x.id) === t.dataset.bd);
+    const { error } = await sb.from("banners").delete().eq("id", b.id);
+    if (error) return alert("No se pudo borrar: " + error.message);
+    const r = (b.imagen_url || "").split("/joyas/")[1]; if (r) await sb.storage.from("joyas").remove([r]);
+  } else return;
+  listarBanners();
 });
 
 $("#bq").addEventListener("input", pintarLista);
