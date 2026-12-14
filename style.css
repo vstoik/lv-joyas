@@ -87,3 +87,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 #splash.out{opacity:0;pointer-events:none}
 #splash .logo{width:112px;height:112px;border:0;background:#f3f4f6;font-size:34px;font-weight:600;color:var(--acc)}
 #splash h1{font-size:30px;font-weight:600;letter-spacing:.02em}
+
+/* ---------- Admin: lista de productos ---------- */
+.prod{border:1px solid var(--silver);border-radius:10px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
+.prod.agot .ph{opacity:.5}
+.acts{display:flex;gap:8px}
+.acts .btn{width:auto;flex:1;padding:9px 6px;font-size:14px}
+.tag{font-size:11px;background:#fbe9e7;color:var(--bad);border-radius:6px;padding:2px 6px;vertical-align:middle}
+.card.agot .ph{opacity:.5}
+.card.agot .btn{background:#e4e7ee;color:var(--mut)}

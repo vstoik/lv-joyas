@@ -75,14 +75,14 @@ function renderCats() {
 
 function tarjeta(p) {
   const img = p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="${esc(p.nombre)}" loading="lazy">` : "Sin foto";
-  return `<div class="card"><div class="ph">${img}</div><div class="info">
+  return `<div class="card${p.agotado ? " agot" : ""}"><div class="ph">${img}</div><div class="info">
     <div class="price">${money(p.precio)}</div><div class="name">${esc(p.nombre)}</div>
-    <button class="btn" data-add="${esc(p.id)}">Agregar al carrito</button></div></div>`;
+    <button class="btn" data-add="${esc(p.id)}" ${p.agotado ? "disabled" : ""}>${p.agotado ? "Agotado" : "Agregar al carrito"}</button></div></div>`;
 }
 
 function vistaInicio() {
   const t = $("#q").value.trim().toLowerCase();
-  const l = productos.filter(p => (cat === "Todo" || p.categoria === cat) && p.nombre.toLowerCase().includes(t));
+  const l = productos.filter(p => (cat === "Todo" || p.categoria === cat) && (p.nombre || "").toLowerCase().includes(t));
   if (l.length) { $("#view").innerHTML = `<div class="grid">${l.map(tarjeta).join("")}</div>`; return; }
   $("#view").innerHTML = t
     ? `<div class="empty">No encontré “${esc($("#q").value.trim())}”.<br>Probá con otra palabra${cat !== "Todo" ? " o buscá en “Todo”" : ""}.</div>`
