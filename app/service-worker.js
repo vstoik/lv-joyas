@@ -2,7 +2,7 @@
    Estrategia: primero la red (así siempre ves la versión nueva) y, si no hay
    internet, usa lo último que quedó guardado. Subí el número de VERSION cuando
    agregues archivos nuevos a la lista. */
-const VERSION = "lvjoyas-app-v1";
+const VERSION = "lvjoyas-app-v3";
 const ARCHIVOS = [
   "./", "app.html", "admin.html", "manifest.json",
   "../style.css", "../config.js",

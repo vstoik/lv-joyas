@@ -40,6 +40,7 @@
       <input class="field" id="pr" type="number" min="0" inputmode="numeric" placeholder="Precio">
       <input class="field" id="ca" list="cats" placeholder="Categoría (ej. Anillos)" autocomplete="off">
       <datalist id="cats"></datalist>
+      <textarea class="field" id="ds" rows="3" placeholder="Descripción (opcional): material, medidas, detalles…"></textarea>
 
       <label class="btn sec" for="ft" style="cursor:pointer">Elegir foto</label>
       <input id="ft" type="file" accept="image/*" class="hide">
@@ -61,7 +62,8 @@
     </section>
 
     <section class="panel">
-      <h2>Mis productos</h2>
+      <h2>Mis productos <span class="msg" id="cuenta"></span></h2>
+      <input class="field" id="bq" type="search" placeholder="Buscar en mis productos" aria-label="Buscar en mis productos">
       <div id="lista"></div>
     </section>
 
@@ -143,17 +145,50 @@ cv.addEventListener("wheel", e => {
 }, { passive: false });
 
 /* ======================= SESIÓN Y PRODUCTOS ======================= */
+let productos = [], editando = null;
+const normCat = v => {
+  let c = (v || "").trim();
+  if (!c || c.toLowerCase() === "todo") c = "Otros";
+  const igual = categorias.find(x => x.toLowerCase() === c.toLowerCase());
+  return igual || c[0].toUpperCase() + c.slice(1);
+};
+
 async function listar() {
   const { data, error } = await sb.from("productos").select("*").order("created_at", { ascending: false });
   if (error) { $("#lista").innerHTML = `<p class="msg err">No se pudieron cargar los productos.</p>`; return; }
+  productos = data;
   categorias = [...new Set(data.map(p => p.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
   $("#cats").innerHTML = categorias.map(c => `<option value="${esc(c)}">`).join("");
-  $("#lista").innerHTML = data.length ? data.map(p => `
-    <div class="item" style="margin-bottom:10px">
-      <div class="ph">${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="">` : ""}</div>
-      <div class="grow"><div class="name">${esc(p.nombre)}</div><div class="msg">${money(p.precio)} · ${esc(p.categoria)}</div></div>
-      <button class="btn del" data-del="${esc(p.id)}" data-img="${esc(p.imagen_url || "")}">Borrar</button>
-    </div>`).join("") : `<p class="msg">Todavía no subiste nada.</p>`;
+  pintarLista();
+}
+
+function pintarLista() {
+  const t = $("#bq").value.trim().toLowerCase();
+  const l = productos.filter(p => ((p.nombre || "") + " " + (p.categoria || "")).toLowerCase().includes(t));
+  $("#cuenta").textContent = productos.length ? `(${productos.length})` : "";
+  $("#lista").innerHTML = l.length ? l.map(fila).join("") : `<p class="msg">${productos.length ? "No hay resultados." : "Todavía no subiste nada."}</p>`;
+}
+
+function fila(p) {
+  const foto = `<div class="ph">${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="">` : ""}</div>`;
+  if (editando === String(p.id)) return `<div class="prod">
+    <div class="thumbs">${fotosDe(p).map((u, i) => `<div class="th"><div class="ph"><img src="${esc(u)}" alt=""></div>
+      ${i === 0 ? `<span class="tag" style="text-align:center">Principal</span>` : `<button class="btn sec" data-pid="${esc(p.id)}" data-mk="${i}">Principal</button>`}
+      <button class="btn del" data-pid="${esc(p.id)}" data-rm="${i}">Quitar</button></div>`).join("")}</div>
+    <label class="btn sec" for="mf" style="cursor:pointer">+ Agregar fotos</label>
+    <input id="mf" type="file" accept="image/*" multiple class="hide" data-pid="${esc(p.id)}">
+    <p class="msg" id="fmsg">Las fotos se guardan al instante. Se recortan al centro en cuadrado.</p>
+    <input class="field" id="en" value="${esc(p.nombre)}" aria-label="Nombre">
+    <input class="field" id="ep" type="number" min="0" inputmode="numeric" value="${esc(p.precio)}" aria-label="Precio">
+    <input class="field" id="ec" list="cats" value="${esc(p.categoria)}" aria-label="Categoría" autocomplete="off">
+    <textarea class="field" id="ed" rows="4" aria-label="Descripción" placeholder="Descripción (material, medidas, detalles…)">${esc(p.descripcion)}</textarea>
+    <div class="acts"><button class="btn" data-save="${esc(p.id)}">Guardar</button><button class="btn sec" data-cancel="1">Cancelar</button></div></div>`;
+  return `<div class="prod${p.agotado ? " agot" : ""}">
+    <div class="item">${foto}<div class="grow"><div class="name">${esc(p.nombre)}${p.agotado ? ` <span class="tag">Agotado</span>` : ""}</div>
+      <div class="msg">${money(p.precio)} · ${esc(p.categoria)}</div></div></div>
+    <div class="acts"><button class="btn sec" data-edit="${esc(p.id)}">Editar</button>
+      <button class="btn sec" data-agot="${esc(p.id)}">${p.agotado ? "Hay stock" : "Marcar agotado"}</button>
+      <button class="btn del" data-del="${esc(p.id)}" data-img="${esc(p.imagen_url || "")}">Borrar</button></div></div>`;
 }
 
 async function entrar() {
@@ -172,10 +207,7 @@ $("#subir").onclick = async () => {
   const nombre = $("#n").value.trim(), precio = Number($("#pr").value);
   if (!nombre || !precio || !S.img) return msg("#am", "Completá nombre, precio y foto.", "err");
   // Categoría: se crea sola si es nueva; si ya existe (aunque cambie mayúsculas) se reutiliza
-  let categoria = $("#ca").value.trim();
-  if (!categoria || categoria.toLowerCase() === "todo") categoria = "Otros";
-  const igual = categorias.find(c => c.toLowerCase() === categoria.toLowerCase());
-  categoria = igual || categoria[0].toUpperCase() + categoria.slice(1);
+  const categoria = normCat($("#ca").value);
 
   const b = $("#subir"); b.disabled = true; msg("#am", "Subiendo…");
 
@@ -188,22 +220,89 @@ $("#subir").onclick = async () => {
   if (up.error) { b.disabled = false; return msg("#am", "No se pudo subir la foto: " + up.error.message, "err"); }
   const url = sb.storage.from("joyas").getPublicUrl(ruta).data.publicUrl;
 
-  const ins = await sb.from("productos").insert({ nombre, precio, categoria, imagen_url: url });
+  const ins = await sb.from("productos").insert({ nombre, precio, categoria, imagen_url: url, descripcion: $("#ds").value.trim() || null });
   b.disabled = false;
   if (ins.error) return msg("#am", "No se pudo guardar: " + ins.error.message, "err");
 
-  $("#n").value = ""; $("#pr").value = ""; $("#ca").value = ""; $("#ft").value = ""; S.img = null;
+  $("#n").value = ""; $("#pr").value = ""; $("#ds").value = ""; $("#ca").value = ""; $("#ft").value = ""; S.img = null;
   $("#editor").classList.add("hide"); redibujar();
   msg("#am", "Publicado.", "ok"); listar();
 };
 
+const fotosDe = p => [p.imagen_url, ...(p.fotos || [])].filter(Boolean);
+function leerEdicion(p) {   // conserva lo escrito en el formulario mientras se cambian fotos
+  if (editando !== String(p.id)) return;
+  Object.assign(p, { nombre: $("#en").value, precio: $("#ep").value, categoria: $("#ec").value, descripcion: $("#ed").value });
+}
+async function fotoCuadrada(file) {
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+  const c = document.createElement("canvas"); c.width = c.height = 1000;
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 1000, 1000);
+  const k = Math.max(1000 / img.naturalWidth, 1000 / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+  x.drawImage(img, (1000 - w) / 2, (1000 - h) / 2, w, h);
+  return new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+}
+async function subirFoto(file) {
+  const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`;
+  const up = await sb.storage.from("joyas").upload(ruta, await fotoCuadrada(file), { contentType: "image/jpeg" });
+  if (up.error) throw up.error;
+  return sb.storage.from("joyas").getPublicUrl(ruta).data.publicUrl;
+}
+async function guardarFotos(p, todas, quitada) {
+  const { error } = await sb.from("productos").update({ imagen_url: todas[0] || null, fotos: todas.slice(1) }).eq("id", p.id);
+  if (error) return alert("No se pudieron guardar las fotos: " + error.message + "\n(¿Ejecutaste supabase-setup.sql?)");
+  p.imagen_url = todas[0] || null; p.fotos = todas.slice(1);
+  const r = quitada && quitada.split("/joyas/")[1]; if (r) await sb.storage.from("joyas").remove([r]);
+  pintarLista();
+}
+
+$("#lista").addEventListener("change", async e => {
+  if (e.target.id !== "mf" || !e.target.files.length) return;
+  const p = productos.find(x => String(x.id) === e.target.dataset.pid); leerEdicion(p);
+  const archivos = [...e.target.files]; $("#fmsg").textContent = "Subiendo…";
+  try { const f = fotosDe(p); for (const a of archivos) f.push(await subirFoto(a)); await guardarFotos(p, f); }
+  catch (err) { alert("No se pudo subir la foto: " + (err.message || err)); pintarLista(); }
+});
+
+$("#bq").addEventListener("input", pintarLista);
+$("#pw").addEventListener("keydown", e => { if (e.key === "Enter") $("#btnLogin").click(); });
+
 $("#lista").addEventListener("click", async e => {
-  const t = e.target.closest("[data-del]"); if (!t) return;
-  if (!confirm("¿Borrar este producto?")) return;
-  await sb.from("productos").delete().eq("id", t.dataset.del);
-  const ruta = t.dataset.img.split("/joyas/")[1];
-  if (ruta) await sb.storage.from("joyas").remove([ruta]);
-  listar();
+  const t = e.target.closest("button"); if (!t) return;
+  const d = t.dataset;
+  if (d.mk !== undefined || d.rm !== undefined) {
+    const p = productos.find(x => String(x.id) === d.pid); leerEdicion(p);
+    const f = fotosDe(p), i = +(d.mk ?? d.rm);
+    if (d.rm !== undefined) {
+      if (f.length < 2) return alert("Tiene que quedar al menos una foto.");
+      if (!confirm("¿Quitar esta foto?")) return;
+      const [q] = f.splice(i, 1); return guardarFotos(p, f, q);
+    }
+    const [x] = f.splice(i, 1); f.unshift(x); return guardarFotos(p, f);
+  }
+  if (d.edit) { editando = d.edit; return pintarLista(); }
+  if (d.cancel) { editando = null; return pintarLista(); }
+  if (d.save) {
+    const nombre = $("#en").value.trim(), precio = Number($("#ep").value);
+    if (!nombre || !precio) return alert("Poné un nombre y un precio.");
+    const { error } = await sb.from("productos").update({ nombre, precio, categoria: normCat($("#ec").value), descripcion: $("#ed").value.trim() || null }).eq("id", d.save);
+    if (error) return alert("No se pudo guardar: " + error.message);
+    editando = null; return listar();
+  }
+  if (d.agot) {
+    const p = productos.find(x => String(x.id) === d.agot);
+    const { error } = await sb.from("productos").update({ agotado: !p.agotado }).eq("id", d.agot);
+    if (error) return alert("No se pudo cambiar: " + error.message + "\n(¿Ejecutaste supabase-setup.sql?)");
+    return listar();
+  }
+  if (d.del) {
+    if (!confirm("¿Borrar este producto? No se puede deshacer.")) return;
+    const { error } = await sb.from("productos").delete().eq("id", d.del);
+    if (error) return alert("No se pudo borrar: " + error.message);
+    const rutas = fotosDe(productos.find(x => String(x.id) === d.del) || {}).map(u => u.split("/joyas/")[1]).filter(Boolean);
+    if (rutas.length) await sb.storage.from("joyas").remove(rutas);
+    listar();
+  }
 });
 
 (async () => {
