@@ -8,17 +8,17 @@
 <link rel="icon" href="app/icons/icon-192.png">
 <link rel="apple-touch-icon" href="app/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="tienda">
 
 <div id="splash"><div class="logo" id="slogo">LV</div><h1>LV Joyas</h1></div>
 <script>try{if(sessionStorage.getItem("visto"))document.getElementById("splash").remove()}catch(e){}</script>
 
 <header id="top">
   <div class="row">
-    <div class="logo" id="logo">LOGO</div>
+    <div class="logo" id="logo">LV</div>
     <input class="search" id="q" type="search" placeholder="Buscar joyas de plata" aria-label="Buscar">
   </div>
   <div class="cats" id="cats"></div>
@@ -55,7 +55,7 @@ const DEMO = [
   {id:"d4",nombre:"Pulsera eslabones",precio:27500,categoria:"Pulseras"}
 ];
 
-let productos = [], cat = "Todo", vista = "inicio";
+let productos = [], cat = "Todo", vista = "inicio", detalleId = null;
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem("carrito") || "[]"); } catch(e) {}
 const saveCart = () => { try { localStorage.setItem("carrito", JSON.stringify(cart)); } catch(e) {} };
@@ -75,18 +75,33 @@ function renderCats() {
 
 function tarjeta(p) {
   const img = p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="${esc(p.nombre)}" loading="lazy">` : "Sin foto";
-  return `<div class="card${p.agotado ? " agot" : ""}"><div class="ph">${img}</div><div class="info">
-    <div class="price">${money(p.precio)}</div><div class="name">${esc(p.nombre)}</div>
+  return `<div class="card${p.agotado ? " agot" : ""}"><div class="ph" data-ver="${esc(p.id)}">${img}</div><div class="info">
+    <div class="price">${money(p.precio)}</div><div class="name" data-ver="${esc(p.id)}">${esc(p.nombre)}</div>
     <button class="btn" data-add="${esc(p.id)}" ${p.agotado ? "disabled" : ""}>${p.agotado ? "Agotado" : "Agregar al carrito"}</button></div></div>`;
 }
 
 function vistaInicio() {
   const t = $("#q").value.trim().toLowerCase();
   const l = productos.filter(p => (cat === "Todo" || p.categoria === cat) && (p.nombre || "").toLowerCase().includes(t));
-  if (l.length) { $("#view").innerHTML = `<div class="grid">${l.map(tarjeta).join("")}</div>`; return; }
+  if (l.length) {
+    const hero = (!t && cat === "Todo") ? `<div class="hero"><h2>Joyas de plata</h2><p>Elegí tus favoritas y pedilas por WhatsApp.</p></div>` : "";
+    $("#view").innerHTML = `${hero}<div class="grid">${l.map(tarjeta).join("")}</div>`; return;
+  }
   $("#view").innerHTML = t
     ? `<div class="empty">No encontré “${esc($("#q").value.trim())}”.<br>Probá con otra palabra${cat !== "Todo" ? " o buscá en “Todo”" : ""}.</div>`
     : `<div class="empty">Todavía no hay joyas en esta sección.</div>`;
+}
+
+function vistaDetalle() {
+  const p = productos.find(x => String(x.id) === detalleId);
+  if (!p) { vista = "inicio"; return vistaInicio(); }
+  const fotos = [p.imagen_url, ...(p.fotos || [])].filter(Boolean);
+  $("#view").innerHTML = `<div class="panel"><button class="linkbtn" data-v="inicio" style="align-self:flex-start;margin:0">← Volver</button>
+    ${fotos.length ? `<div class="gal">${fotos.map(f => `<img src="${esc(f)}" alt="${esc(p.nombre)}">`).join("")}</div>` : `<div class="ph">Sin foto</div>`}
+    ${fotos.length > 1 ? `<p class="msg" style="text-align:center">Deslizá para ver las ${fotos.length} fotos</p>` : ""}
+    <div class="price">${money(p.precio)}</div><div class="name" style="font-size:17px">${esc(p.nombre)}</div>
+    ${p.descripcion ? `<p class="desc">${esc(p.descripcion)}</p>` : ""}
+    <button class="btn" data-add="${esc(p.id)}" ${p.agotado ? "disabled" : ""}>${p.agotado ? "Agotado" : "Agregar al carrito"}</button></div>`;
 }
 
 function vistaCarrito() {
@@ -113,10 +128,12 @@ function render() {
   const n = cart.reduce((a, i) => a + i.cant, 0);
   $("#badge").textContent = n; $("#badge").classList.toggle("hide", !n);
   renderCats();
-  ({ inicio: vistaInicio, carrito: vistaCarrito, mas: vistaMas })[vista]();
+  ({ inicio: vistaInicio, carrito: vistaCarrito, mas: vistaMas, detalle: vistaDetalle })[vista]();
 }
 
 document.addEventListener("click", e => {
+  const ver = e.target.closest("[data-ver]");
+  if (ver && !e.target.closest("button")) { detalleId = ver.dataset.ver; vista = "detalle"; render(); window.scrollTo(0, 0); return; }
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.v) { vista = t.dataset.v; render(); window.scrollTo(0, 0); return; }
   if (t.dataset.c) { cat = t.dataset.c; vista = "inicio"; render(); return; }

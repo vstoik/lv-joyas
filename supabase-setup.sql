@@ -12,6 +12,9 @@ create table if not exists public.productos (
 );
 alter table public.productos add column if not exists agotado boolean not null default false;
 
+alter table public.productos add column if not exists descripcion text;
+alter table public.productos add column if not exists fotos text[] not null default '{}';
+
 -- Seguridad: todos pueden VER la tienda; solo quien inició sesión puede modificar
 alter table public.productos enable row level security;
 drop policy if exists "ver productos" on public.productos;

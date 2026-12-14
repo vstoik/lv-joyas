@@ -96,3 +96,43 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .tag{font-size:11px;background:#fbe9e7;color:var(--bad);border-radius:6px;padding:2px 6px;vertical-align:middle}
 .card.agot .ph{opacity:.5}
 .card.agot .btn{background:#e4e7ee;color:var(--mut)}
+
+/* ---------- Fotos y detalle ---------- */
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.th{width:84px;display:flex;flex-direction:column;gap:4px}
+.th .ph{border-radius:8px;overflow:hidden}
+.th .btn{width:100%;padding:5px 2px;font-size:12px}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:10px;scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.gal img{flex:none;width:100%;aspect-ratio:1;object-fit:cover;scroll-snap-align:center}
+.desc{white-space:pre-line;line-height:1.5;font-size:15px}
+.card .ph[data-ver],.card .name[data-ver]{cursor:pointer}
+
+/* ================= Tienda: diseño renovado ================= */
+html{background:#fafaf8}
+body.tienda{max-width:none;background:#fafaf8;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.tienda header{background:#fff;border-bottom:1px solid #ececf0;padding:calc(12px + env(safe-area-inset-top,0px)) max(14px,calc((100% - 1080px)/2)) 12px}
+body.tienda .logo{width:48px;height:48px;border:1px solid var(--silver2);background:#fff;font:600 18px "Cormorant Garamond",serif;letter-spacing:.04em;color:var(--acc)}
+body.tienda .search{background:#f3f4f6;box-shadow:none;border:1px solid transparent}
+body.tienda .search:focus{background:#fff;border-color:var(--silver2)}
+body.tienda .cats{gap:8px;padding:12px 0 0}
+body.tienda .cats button{border:1px solid #d9dce3;background:#fff;border-radius:999px;padding:7px 15px;font-size:14px;color:var(--ink)}
+body.tienda .cats button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+body.tienda main{max-width:1080px;margin:0 auto;padding:18px 14px}
+body.tienda .panel{max-width:560px;margin:0 auto 12px}
+.hero{text-align:center;padding:8px 0 24px}
+.hero h2{font:500 36px "Cormorant Garamond",serif;letter-spacing:.02em}
+.hero p{color:var(--mut);margin-top:4px;font-size:15px}
+body.tienda .grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}
+body.tienda .card{border:1px solid #ececf0;box-shadow:none;border-radius:14px;transition:box-shadow .2s,transform .2s}
+body.tienda .card:hover{box-shadow:0 8px 24px rgba(29,34,48,.09);transform:translateY(-2px)}
+body.tienda .card .ph{background:#f1f2f5;overflow:hidden}
+body.tienda .card .ph img{transition:transform .4s}
+body.tienda .card:hover .ph img{transform:scale(1.04)}
+body.tienda .info{padding:12px;gap:2px}
+body.tienda .card .name{order:-1;font-size:14px;margin-bottom:2px}
+body.tienda .card .price{font-size:19px;margin-bottom:8px}
+body.tienda .card .btn{background:#fff;color:var(--acc);border:1px solid var(--acc);padding:9px}
+body.tienda .card .btn:hover:not(:disabled){background:var(--acc);color:#fff}
+body.tienda .card.agot .btn{border-color:var(--silver2);color:var(--mut)}
+body.tienda nav{border-top:0;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.06)}
