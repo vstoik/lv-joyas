@@ -30,3 +30,19 @@ drop policy if exists "admin sube fotos" on storage.objects;
 create policy "admin sube fotos" on storage.objects for insert to authenticated with check (bucket_id = 'joyas');
 drop policy if exists "admin borra fotos" on storage.objects;
 create policy "admin borra fotos" on storage.objects for delete to authenticated using (bucket_id = 'joyas');
+
+-- Promociones del inicio (carrusel)
+create table if not exists public.banners (
+  id uuid primary key default gen_random_uuid(),
+  titulo text not null,
+  subtitulo text,
+  imagen_url text,
+  categoria text,
+  activo boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.banners enable row level security;
+drop policy if exists "ver banners" on public.banners;
+create policy "ver banners" on public.banners for select using (true);
+drop policy if exists "admin banners" on public.banners;
+create policy "admin banners" on public.banners for all to authenticated using (true) with check (true);

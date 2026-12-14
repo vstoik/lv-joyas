@@ -1,4 +1,4 @@
-:root{--silver:#dde1e8;--silver2:#c9ced8;--ink:#1d2230;--mut:#6b7280;--bg:#f3f4f6;--card:#fff;--acc:#2b3a67;--ok:#1f7a4d;--bad:#b3261e}
+:root{--silver:#dde1e8;--silver2:#c9ced8;--ink:#1d2230;--mut:#6b7280;--bg:#f3f4f6;--card:#fff;--acc:#14161c;--ok:#1f7a4d;--bad:#b3261e}
 *{box-sizing:border-box;margin:0}
 html,body{min-height:100%}
 body{font-family:Jost,system-ui,sans-serif;background:var(--bg);color:var(--ink);max-width:560px;margin:0 auto;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
@@ -136,3 +136,33 @@ body.tienda .card .btn{background:#fff;color:var(--acc);border:1px solid var(--a
 body.tienda .card .btn:hover:not(:disabled){background:var(--acc);color:#fff}
 body.tienda .card.agot .btn{border-color:var(--silver2);color:var(--mut)}
 body.tienda nav{border-top:0;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.06)}
+
+/* ================= Estilo clásico: negro, plata y champagne ================= */
+:root{--gold:#b08d57}
+.banner{position:relative;margin:0 0 24px}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:18px;scrollbar-width:none}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:none;width:100%;min-height:260px;scroll-snap-align:center;position:relative;display:flex;align-items:center;background:#14161c center/cover no-repeat;color:#fff;overflow:hidden}
+.slide[data-hc]{cursor:pointer}
+.slide::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,11,15,.8),rgba(10,11,15,.1) 78%)}
+.slide.base{background:linear-gradient(135deg,#0d0f14,#2b2f3a)}
+.slide.base img{position:absolute;right:0;top:0;height:100%;width:44%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%)}
+.slide-txt{position:relative;z-index:1;padding:28px 26px;max-width:64%}
+.slide-txt small{letter-spacing:.22em;text-transform:uppercase;color:#d8bf8f;font-size:12px}
+.slide-txt h2{font:500 clamp(30px,6vw,52px)/1.05 "Cormorant Garamond",serif;margin:6px 0}
+.slide-txt p{opacity:.88;font-size:15px}
+.slide-btn{display:inline-block;margin-top:14px;border:1px solid #d8bf8f;color:#f3e6c8;border-radius:999px;padding:8px 18px;font-size:14px}
+.dots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45);transition:width .25s}
+.dots i.on{background:#fff;width:22px;border-radius:4px}
+.sec{font:500 28px "Cormorant Garamond",serif;margin:4px 0 14px}
+.sec::after{content:"";display:block;width:42px;height:2px;background:var(--gold);margin-top:6px}
+@media(min-width:700px){.slide{min-height:340px}.slide-txt{padding:40px 48px}}
+
+/* ---------- Pantalla de entrada ---------- */
+#splash .logo{width:150px;height:150px;border:1px solid #e6e8ee;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.08);animation:pop .8s cubic-bezier(.2,.8,.2,1) backwards;transition:transform .6s cubic-bezier(.5,0,.8,.4),opacity .5s}
+#splash h1{font:500 34px "Cormorant Garamond",serif;letter-spacing:.06em;animation:fadeup .8s .35s backwards;transition:opacity .3s}
+#splash.out .logo{transform:scale(2.6);opacity:0}
+#splash.out h1{opacity:0}
+@keyframes pop{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}

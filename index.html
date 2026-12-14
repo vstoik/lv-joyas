@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Joyas de Plata</title>
-<meta name="theme-color" content="#2b3a67">
+<meta name="theme-color" content="#14161c">
 <link rel="icon" href="app/icons/icon-192.png">
 <link rel="apple-touch-icon" href="app/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,7 +55,7 @@ const DEMO = [
   {id:"d4",nombre:"Pulsera eslabones",precio:27500,categoria:"Pulseras"}
 ];
 
-let productos = [], cat = "Todo", vista = "inicio", detalleId = null;
+let productos = [], cat = "Todo", vista = "inicio", detalleId = null, banners = [], heroT;
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem("carrito") || "[]"); } catch(e) {}
 const saveCart = () => { try { localStorage.setItem("carrito", JSON.stringify(cart)); } catch(e) {} };
@@ -64,6 +64,8 @@ async function cargar() {
   if (!sb) { productos = DEMO; return; }
   const { data, error } = await sb.from("productos").select("*").order("created_at", { ascending: false });
   productos = error ? [] : data;
+  const r = await sb.from("banners").select("*").eq("activo", true).order("created_at", { ascending: false });
+  banners = r.error ? [] : r.data;
 }
 
 function renderCats() {
@@ -84,12 +86,28 @@ function vistaInicio() {
   const t = $("#q").value.trim().toLowerCase();
   const l = productos.filter(p => (cat === "Todo" || p.categoria === cat) && (p.nombre || "").toLowerCase().includes(t));
   if (l.length) {
-    const hero = (!t && cat === "Todo") ? `<div class="hero"><h2>Joyas de plata</h2><p>Elegí tus favoritas y pedilas por WhatsApp.</p></div>` : "";
-    $("#view").innerHTML = `${hero}<div class="grid">${l.map(tarjeta).join("")}</div>`; return;
+    const hero = (!t && cat === "Todo") ? heroHTML() + `<h3 class="sec">Nuestras joyas</h3>` : "";
+    $("#view").innerHTML = `${hero}<div class="grid">${l.map(tarjeta).join("")}</div>`;
+    if (hero) iniciarHero();
+    return;
   }
   $("#view").innerHTML = t
     ? `<div class="empty">No encontré “${esc($("#q").value.trim())}”.<br>Probá con otra palabra${cat !== "Todo" ? " o buscá en “Todo”" : ""}.</div>`
     : `<div class="empty">Todavía no hay joyas en esta sección.</div>`;
+}
+
+function heroHTML() {
+  const nuevo = productos.find(p => p.imagen_url && !p.agotado);
+  const slides = banners.length ? banners.map(b => `<div class="slide" ${b.categoria ? `data-hc="${esc(b.categoria)}"` : ""} style="${b.imagen_url ? `background-image:url('${esc(b.imagen_url)}')` : ""}">
+      <div class="slide-txt"><h2>${esc(b.titulo)}</h2>${b.subtitulo ? `<p>${esc(b.subtitulo)}</p>` : ""}${b.categoria ? `<span class="slide-btn">Ver ${esc(b.categoria)}</span>` : ""}</div></div>`)
+    : [`<div class="slide base"><div class="slide-txt"><small>LV Joyas</small><h2>Joyas de plata</h2><p>Elegí tus favoritas y pedilas por WhatsApp.</p></div>${nuevo ? `<img src="${esc(nuevo.imagen_url)}" alt="">` : ""}</div>`];
+  return `<div class="banner"><div class="slides" id="slides">${slides.join("")}</div>${slides.length > 1 ? `<div class="dots" id="dots">${slides.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>`;
+}
+function iniciarHero() {
+  const s = $("#slides"); if (!s || s.children.length < 2) return;
+  const dots = [...document.querySelectorAll("#dots i")], pos = () => Math.round(s.scrollLeft / s.clientWidth);
+  s.addEventListener("scroll", () => dots.forEach((d, k) => d.classList.toggle("on", k === pos())));
+  heroT = setInterval(() => s.scrollTo({ left: ((pos() + 1) % s.children.length) * s.clientWidth, behavior: "smooth" }), 5000);
 }
 
 function vistaDetalle() {
@@ -123,6 +141,7 @@ function vistaMas() {
 }
 
 function render() {
+  clearInterval(heroT);
   $("#cats").classList.toggle("hide", vista !== "inicio");
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === vista));
   const n = cart.reduce((a, i) => a + i.cant, 0);
@@ -132,6 +151,8 @@ function render() {
 }
 
 document.addEventListener("click", e => {
+  const hc = e.target.closest("[data-hc]");
+  if (hc) { cat = hc.dataset.hc; vista = "inicio"; render(); window.scrollTo(0, 0); return; }
   const ver = e.target.closest("[data-ver]");
   if (ver && !e.target.closest("button")) { detalleId = ver.dataset.ver; vista = "detalle"; render(); window.scrollTo(0, 0); return; }
   const t = e.target.closest("button"); if (!t) return;
